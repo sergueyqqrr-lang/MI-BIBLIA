@@ -1,0 +1,41 @@
+name: Compilar app de Android
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Crear proyecto Android
+        run: |
+          mkdir -p android-build/www android-build/assets
+          cp index.html android-build/www/index.html
+          cp icon-only.png android-build/assets/icon-only.png
+          cd android-build
+          npm init -y
+          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/assets@3 @capacitor-community/text-to-speech@6
+          npx cap init "Biblia en voz alta" com.biblia.envozalta --web-dir=www
+          npx cap add android
+          npx capacitor-assets generate --android --iconBackgroundColor "#1d5d8c" --iconBackgroundColorDark "#1d5d8c"
+          npx cap sync android
+      - name: Compilar APK
+        working-directory: android-build/android
+        run: ./gradlew assembleDebug
+      - run: cp android-build/android/app/build/outputs/apk/debug/app-debug.apk Biblia-en-voz-alta.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-v1.${{ github.run_number }}
+          name: Biblia en voz alta Android v1.${{ github.run_number }}
+          files: Biblia-en-voz-alta.apk
