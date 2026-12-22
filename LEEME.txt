@@ -1,0 +1,13 @@
+BIBLIA EN VOZ ALTA - Como obtener el instalador de Windows con GitHub
+
+1. En github.com pulsa "New repository", ponle un nombre y crealo.
+2. Pulsa "uploading an existing file" (o Add file > Upload files) y arrastra los 5 archivos de esta carpeta:
+   index.html, biblia.ico, main.js, package.json y build.yml. Pulsa "Commit changes".
+3. IMPORTANTE - mover build.yml: abre el archivo build.yml en GitHub, pulsa el lapiz (Edit),
+   borra el nombre de arriba y escribe exactamente:   .github/workflows/build.yml
+   y pulsa "Commit changes". (Al escribir las barras / se crean las carpetas solas.)
+4. Pestana "Actions" > si pide activarlas, activalas > "Compilar instalador de Windows" > "Run workflow".
+5. Espera unos 5 minutos hasta ver el check verde.
+6. En la pagina principal del repositorio > "Releases" (a la derecha) > descarga Instalar-Biblia-en-voz-alta.exe
+
+Si sale error de permisos: Settings > Actions > General > Workflow permissions > "Read and write permissions" > Save, y repite el paso 4.
