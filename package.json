@@ -1,0 +1,29 @@
+{
+  "name": "biblia-en-voz-alta",
+  "productName": "Biblia en voz alta",
+  "version": "2.0.0",
+  "description": "Biblia Reina-Valera 1909 con audio, pausa y búsqueda inteligente. Funciona sin internet.",
+  "author": "Biblia en voz alta",
+  "main": "main.js",
+  "scripts": { "start": "electron .", "build": "electron-builder --win nsis --x64 --publish never" },
+  "devDependencies": { "electron": "33.4.11", "electron-builder": "25.1.8" },
+  "build": {
+    "appId": "com.biblia.envozalta",
+    "productName": "Biblia en voz alta",
+    "compression": "maximum",
+    "electronLanguages": ["es", "en-US"],
+    "files": ["main.js", "index.html", "biblia.ico"],
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "icon": "biblia.ico" },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "installerIcon": "biblia.ico",
+      "uninstallerIcon": "biblia.ico",
+      "language": "3082",
+      "artifactName": "Instalar-Biblia-en-voz-alta.exe"
+    }
+  }
+}
