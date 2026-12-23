@@ -36,21 +36,41 @@ jobs:
           python3 patch-android.py
           npx capacitor-assets generate --android --iconBackgroundColor "#1d5d8c" --iconBackgroundColorDark "#1d5d8c"
           npx cap sync android
-      - name: Preparar llave de firma (si existe)
+      - name: Preparar y comprobar la llave de firma
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KS_PASS_RAW: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS_RAW: ${{ secrets.KEY_ALIAS }}
+          KEY_PASS_RAW: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
-            echo "KS_PATH=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
-            echo "FIRMADO=si" >> "$GITHUB_ENV"
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "No hay secretos de firma: se compila solo el APK de prueba."
+            exit 0
           fi
+          KS_PASS=$(printf %s "$KS_PASS_RAW" | tr -d '[:space:]')
+          KEY_PASS=$(printf %s "$KEY_PASS_RAW" | tr -d '[:space:]')
+          KEY_ALIAS=$(printf %s "$KEY_ALIAS_RAW" | tr -d '[:space:]')
+          printf %s "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/upload.jks" || { echo "::error::KEYSTORE_BASE64 esta mal pegado"; exit 1; }
+          echo "Tamano de la llave: $(wc -c < "$RUNNER_TEMP/upload.jks") bytes (debe ser 2664)"
+          echo "Largo de KEYSTORE_PASSWORD: ${#KS_PASS} (debe ser 24)"
+          echo "Largo de KEY_PASSWORD: ${#KEY_PASS} (debe ser 24)"
+          echo "Alias: $KEY_ALIAS (debe ser upload)"
+          if [ "$(wc -c < "$RUNNER_TEMP/upload.jks")" != "2664" ]; then
+            echo "::error::KEYSTORE_BASE64 esta incompleto o incorrecto: vuelve a copiar la linea larga completa de SECRETOS.txt"
+            exit 1
+          fi
+          if ! keytool -list -keystore "$RUNNER_TEMP/upload.jks" -storepass "$KS_PASS" -alias "$KEY_ALIAS" > /dev/null 2>&1; then
+            echo "::error::KEYSTORE_PASSWORD o KEY_ALIAS no coinciden con la llave: vuelve a crearlos copiando y pegando desde SECRETOS.txt"
+            exit 1
+          fi
+          echo "KS_PATH=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+          echo "KS_PASS=$KS_PASS" >> "$GITHUB_ENV"
+          echo "KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "KEY_PASS=$KEY_PASS" >> "$GITHUB_ENV"
+          echo "FIRMADO=si" >> "$GITHUB_ENV"
+          echo "Llave comprobada correctamente."
       - name: Compilar
         working-directory: android-build/android
-        env:
-          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASS: ${{ secrets.KEY_PASSWORD }}
         run: |
           if [ "$FIRMADO" = "si" ]; then
             ./gradlew assembleRelease bundleRelease
